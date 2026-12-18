@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true"
     tools:context=".ResultActivity">
+    <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingBottom="24dp">
 
     <TextView
         android:id="@+id/txtTitle"
@@ -30,15 +32,15 @@
 
         <ImageView
             android:id="@+id/imageEnrolled"
-            android:layout_width="150dp"
-            android:layout_height="150dp">
+            android:layout_width="130dp"
+            android:layout_height="130dp">
         </ImageView>
 
         <ImageView
             android:id="@+id/imageIdentified"
-            android:layout_width="150dp"
-            android:layout_height="150dp"
-            android:layout_marginLeft="20dp"
+            android:layout_width="130dp"
+            android:layout_height="130dp"
+            android:layout_marginStart="20dp"
             >
         </ImageView>
     </LinearLayout>
@@ -56,7 +58,7 @@
 
         <TextView
             android:text="Enrolled"
-            android:layout_width="160dp"
+            android:layout_width="140dp"
             android:layout_height="wrap_content"
             android:gravity="center"
             >
@@ -64,7 +66,7 @@
 
         <TextView
             android:text="Identified"
-            android:layout_width="160dp"
+            android:layout_width="140dp"
             android:layout_height="wrap_content"
             android:gravity="center"
             >
@@ -76,9 +78,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Identified: Person1"
-        android:textSize="18dp"
+        android:textSize="18sp"
         android:layout_marginTop="24dp"
-        android:layout_marginLeft="24dp"
+        android:layout_marginStart="24dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/lytImagesTitle"
         >
@@ -89,9 +91,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Similarity: 0.83"
-        android:textSize="18dp"
+        android:textSize="18sp"
         android:layout_marginTop="16dp"
-        android:layout_marginLeft="24dp"
+        android:layout_marginStart="24dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textPerson"
         >
@@ -102,9 +104,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Liveness score: 0.83"
-        android:textSize="18dp"
+        android:textSize="18sp"
         android:layout_marginTop="16dp"
-        android:layout_marginLeft="24dp"
+        android:layout_marginStart="24dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textSimilarity"
         >
@@ -114,9 +116,9 @@
         android:id="@+id/textYaw"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textSize="18dp"
+        android:textSize="18sp"
         android:layout_marginTop="16dp"
-        android:layout_marginLeft="24dp"
+        android:layout_marginStart="24dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textLiveness"
         >
@@ -126,9 +128,9 @@
         android:id="@+id/textRoll"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textSize="18dp"
+        android:textSize="18sp"
         android:layout_marginTop="16dp"
-        android:layout_marginLeft="24dp"
+        android:layout_marginStart="24dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textYaw"
         >
@@ -138,12 +140,14 @@
         android:id="@+id/textPitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textSize="18dp"
+        android:textSize="18sp"
         android:layout_marginTop="16dp"
-        android:layout_marginLeft="24dp"
+        android:layout_marginStart="24dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textRoll"
         >
     </TextView>
 
+<TextView android:id="@+id/textResultNote" android:layout_width="0dp" android:layout_height="wrap_content" android:textSize="14sp" android:layout_margin="24dp" android:paddingBottom="16dp" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintTop_toBottomOf="@id/textPitch" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>
+</ScrollView>

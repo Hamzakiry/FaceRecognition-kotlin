@@ -1,23 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">FaceRecognition</string>
     <string name="title_activity_settings">SettingsActivity</string>
     <string name="settings">Settings</string>
-
-    <!-- Preference Titles -->
     <string name="camera">Camera</string>
     <string name="thresholds">Thresholds</string>
     <string name="reset">Reset</string>
-
-    <!-- Messages Preferences -->
     <string name="camera_lens">Camera lens</string>
     <string name="liveness_threshold">Liveness threshold</string>
     <string name="liveness_level">Liveness Level</string>
     <string name="identify_threshold">Identify threshold</string>
     <string name="restore_default_settings">Restore default settings</string>
     <string name="clear_all_person">Clear all person</string>
-
     <string name="select_picture">Select Picture</string>
-
     <string name="multiple_face_detected">Multiple face detected!</string>
     <string name="no_face_detected">No face detected!</string>
     <string name="person_enrolled">Person enrolled!</string>
@@ -25,5 +20,38 @@
     <string name="restored_default_settings">Restored default settings</string>
     <string name="cleared_all_person">Cleared all person</string>
     <string name="invalid_value">Invalid value</string>
-
+    <string name="enrollment_consent_title">Before enrolling a face</string>
+    <string name="enrollment_consent_message">Use only your own face or a consenting participant. This application stores a cropped face and a biometric template on this device, encrypted with Android Keystore. Delete a profile or clear all profiles in Settings. Imported photos are not proof of live presence. This is an educational SDK integration, not a certified authentication system.</string>
+    <string name="consent_continue">I agree and choose a photo</string>
+    <string name="enrollment_processing">Analysing the selected image…</string>
+    <string name="enrollment_error">Could not analyse this image. Choose a readable photo containing one face.</string>
+    <string name="profile_alias">Profile alias (not an identity document)</string>
+    <string name="profile_duplicate">Choose a different, non-empty profile alias.</string>
+    <string name="save_profile">Save profile</string>
+    <string name="no_profiles">Enrol a profile before using the camera.</string>
+    <string name="storage_error">Profiles cannot be read or saved. No data has been deleted. Check device storage; do not clear app data to troubleshoot.</string>
+    <string name="sdk_not_ready">FaceSDK unavailable: activation or native compatibility must be checked. Face operations are disabled.</string>
+    <string name="delete_all_title">Delete all local profiles?</string>
+    <string name="delete_all_message">Face crops and templates will be removed from this application. This cannot be undone.</string>
+    <string name="delete_profile_title">Delete this profile?</string>
+    <string name="delete_profile_message">Its face crop and template will be removed locally.</string>
+    <string name="delete_action">Delete</string>
+    <string name="camera_waiting">Place one face in the frame. Hold still for three consecutive matches.</string>
+    <string name="camera_error">The selected camera is unavailable. Check permissions and camera selection in Settings.</string>
+    <string name="camera_permission_title">Camera access is required</string>
+    <string name="camera_permission_message">Camera permission was not granted. Enable it in Android app settings to compare a live observation.</string>
+    <string name="back_action">Go back</string>
+    <string name="open_settings">Open Android settings</string>
+    <string name="invalid_sdk_score">The SDK returned an invalid score. No match accepted.</string>
+    <string name="unknown_face">No enrolled profile exceeds the matching threshold.</string>
+    <string name="hold_still">Candidate found. Hold still to confirm.</string>
+    <string name="frame_latency">Processing: %1$.0f ms</string>
+    <string name="camera_processing_error">Frame processing failed. No match accepted. Try again.</string>
+    <string name="educational_notice">Local educational demo. Enrol a consenting participant, then compare a camera observation. Similarity is not measured accuracy.</string>
+    <string name="enroll_action">Enrol</string>
+    <string name="identify_action">Compare</string>
+    <string name="result_note">A score is not a probability or proof of identity. This result requires human review.</string>
+    <string name="similarity_value">Similarity: %1$.3f</string>
+    <string name="liveness_value">Liveness score: %1$.3f</string>
+    <string name="profile_value">Matched profile: %1$s</string>
 </resources>

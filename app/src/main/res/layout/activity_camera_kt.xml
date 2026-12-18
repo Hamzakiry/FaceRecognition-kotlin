@@ -22,4 +22,18 @@
         app:layout_constraintTop_toTopOf="parent">
     </com.kbyai.facerecognition.FaceView>
 
+<TextView
+        android:id="@+id/textCameraStatus"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_margin="20dp"
+        android:padding="16dp"
+        android:textColor="#FFFFFF"
+        android:background="#DD17334A"
+        android:textSize="16sp"
+        android:accessibilityLiveRegion="polite"
+        android:text="@string/camera_waiting"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,18 +1,21 @@
 package com.kbyai.facerecognition
 
+import android.graphics.Bitmap
+
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
+import android.provider.Settings
 import android.util.Size
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.CameraSelector
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import com.kbyai.facerecognition.SettingsActivity.Companion.getIdentifyThreshold
-import com.kbyai.facerecognition.SettingsActivity.Companion.getLivenessLevel
-import com.kbyai.facerecognition.SettingsActivity.Companion.getLivenessThreshold
 import com.kbyai.facesdk.FaceDetectionParam
 import com.kbyai.facesdk.FaceSDK
 import io.fotoapparat.Fotoapparat
@@ -21,145 +24,151 @@ import io.fotoapparat.preview.Frame
 import io.fotoapparat.preview.FrameProcessor
 import io.fotoapparat.selector.front
 import io.fotoapparat.selector.back
-import io.fotoapparat.view.CameraView
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 class CameraActivityKt : AppCompatActivity() {
-
-    val TAG = CameraActivity::class.java.simpleName
-    val PREVIEW_WIDTH = 720
-    val PREVIEW_HEIGHT = 1280
-
-    private lateinit var cameraView: CameraView
     private lateinit var faceView: FaceView
+    private lateinit var statusView: TextView
     private lateinit var fotoapparat: Fotoapparat
-    private lateinit var context: Context
-
-    private var recognized = false
+    private val processing = AtomicBoolean(false)
+    private val recognized = AtomicBoolean(false)
+    private val epoch = AtomicInteger(0)
+    private val stabilizer = MatchStabilizer(3)
+    @Volatile private var running = false
+    private var cameraStarted = false
+    private var lastUpdate = 0L
+    private var lastMessage = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_camera_kt)
-
-        context = this
-        cameraView = findViewById(R.id.preview)
         faceView = findViewById(R.id.faceView)
-
-        if (SettingsActivity.getCameraLens(context) == CameraSelector.LENS_FACING_BACK) {
-            fotoapparat = Fotoapparat.with(this)
-                .into(cameraView)
-                .lensPosition(back())
-                .frameProcessor(FaceFrameProcessor())
-                .previewResolution { Resolution(PREVIEW_HEIGHT,PREVIEW_WIDTH) }
-                .build()
-        } else  {
-            fotoapparat = Fotoapparat.with(this)
-                .into(cameraView)
-                .lensPosition(front())
-                .frameProcessor(FaceFrameProcessor())
-                .previewResolution { Resolution(PREVIEW_HEIGHT,PREVIEW_WIDTH) }
-                .build()
+        statusView = findViewById(R.id.textCameraStatus)
+        if (!SdkState.ready || DBManager.snapshot().isEmpty()) {
+            statusView.setText(if (!SdkState.ready) R.string.sdk_not_ready else R.string.no_profiles)
+            return
         }
-
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
-            == PackageManager.PERMISSION_DENIED
-        ) {
+        fotoapparat = Fotoapparat.with(this)
+            .into(findViewById(R.id.preview))
+            .lensPosition(if (SettingsActivity.getCameraLens(this) == CameraSelector.LENS_FACING_BACK) back() else front())
+            .frameProcessor(FaceFrameProcessor())
+            .cameraErrorCallback { runOnUiThread { if (!isFinishing) statusView.setText(R.string.camera_error) } }
+            .build()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 1)
-        } else {
-            fotoapparat.start()
-        }
     }
 
     override fun onResume() {
         super.onResume()
-        recognized = false
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
-            == PackageManager.PERMISSION_GRANTED
-        ) {
-            fotoapparat.start()
-        }
+        epoch.incrementAndGet(); recognized.set(false); stabilizer.reset(); running = true
+        startCameraIfAllowed()
     }
-
+    private fun startCameraIfAllowed() {
+        if (!running || cameraStarted || !::fotoapparat.isInitialized) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return
+        try { fotoapparat.start(); cameraStarted = true; statusView.setText(R.string.camera_waiting) }
+        catch (error: Exception) { statusView.setText(R.string.camera_error) }
+    }
     override fun onPause() {
-        super.onPause()
-        fotoapparat.stop()
+        running = false; epoch.incrementAndGet(); stabilizer.reset()
+        if (cameraStarted) { fotoapparat.stop(); cameraStarted = false }
         faceView.setFaceBoxes(null)
+        super.onPause()
     }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<String?>,
-        grantResults: IntArray
-    ) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 1) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
-                == PackageManager.PERMISSION_GRANTED
-            ) {
-                fotoapparat.start()
+        if (requestCode != 1) return
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startCameraIfAllowed()
+        else {
+            statusView.setText(R.string.camera_permission_message)
+            AlertDialog.Builder(this).setTitle(R.string.camera_permission_title)
+                .setMessage(R.string.camera_permission_message)
+                .setNegativeButton(R.string.back_action) { _, _ -> finish() }
+                .setPositiveButton(R.string.open_settings) { _, _ ->
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                }.show()
+        }
+    }
+    private fun showStatus(text: String, session: Int) {
+        runOnUiThread {
+            if (!running || session != epoch.get() || isFinishing || isDestroyed) return@runOnUiThread
+            val now = SystemClock.elapsedRealtime()
+            if (text != lastMessage && now - lastUpdate >= 250) {
+                statusView.text = text; lastMessage = text; lastUpdate = now
             }
         }
     }
-
     inner class FaceFrameProcessor : FrameProcessor {
-
         override fun process(frame: Frame) {
-
-            if(recognized == true) {
-                return
-            }
-
-            var cameraMode = 7
-            if (SettingsActivity.getCameraLens(context) == CameraSelector.LENS_FACING_BACK) {
-                cameraMode = 6
-            }
-
-            val bitmap = FaceSDK.yuv2Bitmap(frame.image, frame.size.width, frame.size.height, cameraMode)
-
-            val faceDetectionParam = FaceDetectionParam()
-            faceDetectionParam.check_liveness = true
-            faceDetectionParam.check_liveness_level = getLivenessLevel(context)
-            val faceBoxes = FaceSDK.faceDetection(bitmap, faceDetectionParam)
-
-            runOnUiThread {
-                faceView.setFrameSize(Size(bitmap.width, bitmap.height))
-                faceView.setFaceBoxes(faceBoxes)
-            }
-
-            if(faceBoxes.size > 0) {
-                val faceBox = faceBoxes[0]
-                if (faceBox.liveness > SettingsActivity.getLivenessThreshold(context)) {
-                    val templates = FaceSDK.templateExtraction(bitmap, faceBox)
-
-                    var maxSimiarlity = 0f
-                    var maximiarlityPerson: Person? = null
-                    for (person in DBManager.personList) {
-                        val similarity = FaceSDK.similarityCalculation(templates, person.templates)
-                        if (similarity > maxSimiarlity) {
-                            maxSimiarlity = similarity
-                            maximiarlityPerson = person
+            if (!running || recognized.get() || !processing.compareAndSet(false, true)) return
+            val session = epoch.get()
+            val started = SystemClock.elapsedRealtimeNanos()
+            try {
+                val mode = if (SettingsActivity.getCameraLens(this@CameraActivityKt) == CameraSelector.LENS_FACING_BACK) 6 else 7
+                val bitmap = FaceSDK.yuv2Bitmap(frame.image, frame.size.width, frame.size.height, mode)
+                try {
+                    val params = FaceDetectionParam().apply {
+                        check_liveness = true
+                        check_liveness_level = SettingsActivity.getLivenessLevel(this@CameraActivityKt)
+                    }
+                    val faces = FaceSDK.faceDetection(bitmap, params).orEmpty()
+                    if (!running || session != epoch.get()) return
+                    val frameSize = Size(bitmap.width, bitmap.height)
+                    runOnUiThread {
+                        if (running && session == epoch.get()) {
+                            faceView.setFrameSize(frameSize); faceView.setFaceBoxes(faces)
                         }
                     }
-                    if (maxSimiarlity > SettingsActivity.getIdentifyThreshold(context)) {
-                        recognized = true
-                        val identifiedPerson = maximiarlityPerson
-                        val identifiedSimilarity = maxSimiarlity
-
+                    val profiles = DBManager.snapshot()
+                    var best: Person? = null
+                    var bestScore = 0f
+                    val face = faces.singleOrNull()
+                    val liveThreshold = SettingsActivity.getLivenessThreshold(this@CameraActivityKt)
+                    val identifyThreshold = SettingsActivity.getIdentifyThreshold(this@CameraActivityKt)
+                    if (face != null && face.liveness.isFinite() && face.liveness > liveThreshold && profiles.isNotEmpty()) {
+                        val template = FaceSDK.templateExtraction(bitmap, face)
+                        for (person in profiles) {
+                            val score = FaceSDK.similarityCalculation(template, person.templates)
+                            if (score.isFinite() && score in 0f..1f && score > bestScore) { bestScore = score; best = person }
+                        }
+                    }
+                    if (!running || session != epoch.get()) return
+                    val decision = RecognitionPolicy.decide(profiles.size, faces.size, face?.liveness ?: 0f,
+                        bestScore, liveThreshold, identifyThreshold)
+                    val elapsed = (SystemClock.elapsedRealtimeNanos()-started)/1_000_000.0
+                    val message = when (decision) {
+                        RecognitionPolicy.State.NO_PROFILES -> R.string.no_profiles
+                        RecognitionPolicy.State.NO_FACE -> R.string.no_face_detected
+                        RecognitionPolicy.State.MULTIPLE_FACES -> R.string.multiple_face_detected
+                        RecognitionPolicy.State.INVALID_SCORE -> R.string.invalid_sdk_score
+                        RecognitionPolicy.State.NOT_LIVE -> R.string.liveness_check_failed
+                        RecognitionPolicy.State.UNKNOWN -> R.string.unknown_face
+                        RecognitionPolicy.State.MATCH -> R.string.hold_still
+                    }
+                    showStatus(getString(message)+" · "+getString(R.string.frame_latency, elapsed), session)
+                    val matched = best
+                    val stable = stabilizer.observe(if (decision == RecognitionPolicy.State.MATCH) matched?.name else null)
+                    if (stable && matched != null && face != null && recognized.compareAndSet(false,true)) {
+                        val crop = Utils.cropFace(bitmap, face)
+                        val cropped = if (crop === bitmap) bitmap.copy(Bitmap.Config.ARGB_8888, false) else crop
                         runOnUiThread {
-                            val faceImage = Utils.cropFace(bitmap, faceBox)
-                            val intent = Intent(context, ResultActivity::class.java)
-                            intent.putExtra("identified_face", faceImage)
-                            intent.putExtra("enrolled_face", identifiedPerson!!.face)
-                            intent.putExtra("identified_name", identifiedPerson!!.name)
-                            intent.putExtra("similarity", identifiedSimilarity)
-                            intent.putExtra("liveness", faceBox.liveness)
-                            intent.putExtra("yaw", faceBox.yaw)
-                            intent.putExtra("roll", faceBox.roll)
-                            intent.putExtra("pitch", faceBox.pitch)
-                            startActivity(intent)
+                            if (running && session == epoch.get() && !isFinishing && !isDestroyed) {
+                                val result = Intent(this@CameraActivityKt, ResultActivity::class.java)
+                                    .putExtra("identified_face",cropped).putExtra("enrolled_face",matched.face)
+                                    .putExtra("identified_name",matched.name).putExtra("similarity",bestScore)
+                                    .putExtra("liveness",face.liveness).putExtra("yaw",face.yaw)
+                                    .putExtra("roll",face.roll).putExtra("pitch",face.pitch)
+                                    .putExtra("latency_ms",elapsed)
+                                startActivity(result)
+                            }
                         }
                     }
-                }
-            }
+                } finally { bitmap.recycle() }
+            } catch (error: Exception) {
+                stabilizer.reset(); recognized.set(false)
+                showStatus(getString(R.string.camera_processing_error), session)
+            } finally { processing.set(false) }
         }
     }
 }

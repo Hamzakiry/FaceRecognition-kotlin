@@ -45,40 +45,40 @@ public class Utils {
         return cropped;
     }
 
-    public static int getOrientation(Context context, Uri photoUri) {
-        Cursor cursor = context.getContentResolver().query(photoUri,
-                new String[] { MediaStore.Images.ImageColumns.ORIENTATION }, null, null, null);
-
-        if (cursor.getCount() != 1) {
-            return -1;
+    public static Bitmap getCorrectlyOrientedImage(Context context, Uri uri) throws IOException {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        try (InputStream stream = context.getContentResolver().openInputStream(uri)) {
+            if (stream == null) throw new IOException("Image unavailable");
+            BitmapFactory.decodeStream(stream, null, bounds);
         }
-
-        cursor.moveToFirst();
-        return cursor.getInt(0);
-    }
-
-    public static Bitmap getCorrectlyOrientedImage(Context context, Uri photoUri) throws IOException {
-        InputStream is = context.getContentResolver().openInputStream(photoUri);
-        BitmapFactory.Options dbo = new BitmapFactory.Options();
-        dbo.inJustDecodeBounds = true;
-        BitmapFactory.decodeStream(is, null, dbo);
-        is.close();
-
-        int orientation = getOrientation(context, photoUri);
-
-        Bitmap srcBitmap;
-        is = context.getContentResolver().openInputStream(photoUri);
-        srcBitmap = BitmapFactory.decodeStream(is);
-        is.close();
-
-        if (orientation > 0) {
-            Matrix matrix = new Matrix();
-            matrix.postRotate(orientation);
-
-            srcBitmap = Bitmap.createBitmap(srcBitmap, 0, 0, srcBitmap.getWidth(),
-                    srcBitmap.getHeight(), matrix, true);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw new IOException("Invalid image");
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = 1;
+        while (Math.max(bounds.outWidth, bounds.outHeight) / options.inSampleSize > 1600) options.inSampleSize *= 2;
+        Bitmap bitmap;
+        try (InputStream stream = context.getContentResolver().openInputStream(uri)) {
+            bitmap = BitmapFactory.decodeStream(stream, null, options);
         }
-
-        return srcBitmap;
+        if (bitmap == null) throw new IOException("Image decode failed");
+        int orientation = android.media.ExifInterface.ORIENTATION_NORMAL;
+        try (InputStream stream = context.getContentResolver().openInputStream(uri)) {
+            orientation = new android.media.ExifInterface(stream).getAttributeInt(
+                android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL);
+        } catch (IOException ignored) { /* Some valid formats contain no EXIF orientation. */ }
+        Matrix transform = new Matrix();
+        switch (orientation) {
+            case 2: transform.setScale(-1, 1); break;
+            case 3: transform.setRotate(180); break;
+            case 4: transform.setScale(1, -1); break;
+            case 5: transform.setRotate(90); transform.postScale(-1, 1); break;
+            case 6: transform.setRotate(90); break;
+            case 7: transform.setRotate(270); transform.postScale(-1, 1); break;
+            case 8: transform.setRotate(270); break;
+            default: return bitmap;
+        }
+        Bitmap oriented = Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), transform, true);
+        if (oriented != bitmap) bitmap.recycle();
+        return oriented;
     }
 }

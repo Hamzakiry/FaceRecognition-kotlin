@@ -1,41 +1,29 @@
-<p align="center">
- 
-    <img alt="" src="logo" width=500/>
-  </a>  
-</p>
+# Face Recognition Kotlin — version locale
 
-# FaceRecognition-Android
-<p align="left">Real-time face recognition with 99.9% accuracy | Face liveness detection | Android-optimized</p>
+Application Android pédagogique intégrant FaceSDK : import d’un visage, profils locaux et comparaison avec la caméra. Le moteur biométrique est fourni par le SDK tiers ; ce projet ne développe pas son propre modèle.
 
-## ✨ Key Features  
-- `Real-time processing` under 200ms latency
+Cette version apporte une validation des seuils, une confirmation sur trois observations concordantes, des messages de décision explicites, une meilleure gestion de la caméra et des permissions, ainsi que le chiffrement des images et empreintes locales avec Android Keystore. Les résultats restent à évaluer sur un téléphone compatible avec des participants consentants.
 
-- `Liveness detection` prevents photo/video spoofing
+Aucun chiffre de précision, résistance aux attaques ou temps de réponse global n’est revendiqué. L’activation valide du SDK est nécessaire. Cette copie n’a pas été publiée.
 
-- `Lightweight` APK under 35MB  
+## Ouvrir et compiler
 
-- Compliant with ISO/IEC 30107-1 biometric standards  
+Ouvrir ce dossier dans Android Studio. Utiliser Java 17 et Android SDK 35. Définir le chemin du SDK dans `local.properties` (fichier privé, ignoré par Git).
 
-- All data processed locally (no cloud transmission)
+```powershell
+./gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+```
 
+APK de développement : `app/build/outputs/apk/debug/app-debug.apk`. Les bibliothèques natives livrées ciblent ARM ; la caméra et l’activation du SDK doivent être vérifiées sur appareil.
 
+## Documentation
 
-## Overview
+- [Améliorations, limites et protocole d’évaluation](docs/LOCAL_IMPROVEMENTS.md)
+- [Modèle CSV vide pour des essais privés](docs/trials-template.csv)
 
-This repository demonstrates both `face liveness detection` and `face recognition` technology developed by `kiry-AI`.
+```powershell
+python -m unittest discover -s tools/tests -v
+python tools/evaluate_scores.py private-trials/trials.csv --thresholds 0.6,0.7,0.8,0.9
+```
 
-> In this repository, we integrated `Kiry-AI`'s both face liveness detection and face recognition technology into `Android` native platform.</br>
-### ◾FaceSDK(Mobile) Details
-
-  | Basic      | 🔽 Standard | Premium |
-  |------------------|------------------|------------------|
-  | Face Detection        | <b>Face Detection</b>    | Face Detection |
-  | Face Liveness Detection        | <b>Face Liveness Detection</b>    | Face Liveness Detection |
-  | Pose Estimation        | <b>Pose Estimation</b>    | Pose Estimation |
-  |         | <b>Face Recognition</b>    | Face Recognition |
-  |         |         | 68 points Face Landmark Detection |
-  |         |         | Face Quality Calculation |
-  |         |         | Face Occlusion Detection |
-  |         |         | Eye Closure Detection |
-  |         |         | Age, Gender Estimation |
-
+Les essais unitaires utilisent des données techniques synthétiques. Ils ne constituent pas une mesure des performances de reconnaissance. Ne pas publier de données biométriques ni les essais individuels.

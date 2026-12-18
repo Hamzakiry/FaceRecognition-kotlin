@@ -15,3 +15,12 @@
 local.properties
 
 .idea/
+
+# Local biometric trials and generated application outputs
+evaluation-output/
+private-trials/
+**/__pycache__/
+**/build/
+*.apk
+*.db
+*.sqlite

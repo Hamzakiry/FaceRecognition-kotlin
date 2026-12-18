@@ -33,8 +33,18 @@ public class PersonAdapter extends ArrayAdapter<Person> {
         convertView.findViewById(R.id.buttonDelete).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                dbManager.deletePerson(DBManager.personList.get(position).name);
-                notifyDataSetChanged();
+                new androidx.appcompat.app.AlertDialog.Builder(getContext())
+                    .setTitle(R.string.delete_profile_title)
+                    .setMessage(R.string.delete_profile_message)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.delete_action, (dialog, which) -> {
+                        try {
+                            dbManager.deletePerson(person.name);
+                            notifyDataSetChanged();
+                        } catch (Exception error) {
+                            android.widget.Toast.makeText(getContext(), R.string.storage_error, android.widget.Toast.LENGTH_LONG).show();
+                        }
+                    }).show();
             }
         });
 
