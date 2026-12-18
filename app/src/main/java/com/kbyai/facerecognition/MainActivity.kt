@@ -37,34 +37,23 @@ class MainActivity : AppCompatActivity() {
 
         textWarning = findViewById<TextView>(R.id.textWarning)
 
-        var ret = try { FaceSDK.setActivation(
+        SdkState.ready = try {
+            val activationResult = FaceSDK.setActivation(
             "dYSREvlnlNxuMwFlDCngsmkG5rFIck95ymNvkPDeTUXt3Cj7y0sFIoYIuv3rXaeCb6Imf7lbr7r09S" + 
                 "sAPPPhL6oD1uCsdRqddQcMjzHThgjLBXjphSMnclb8SM8mzs/brmMZ+Ofu2p7nqKIy7zJASB3iRo2L5gy7e" + 
                 "hNvKUy4bSyt7n7xCz8PrGWmBnphupYbQJLGU24RdVN1suybukqjZX5ctUUu2sDSd2CawEDH7ftLyoLuFrG1v" + 
                 "YqExNq/FOhgBjzHgSmZ1tiZa+35rrU6kyzUG6O9Nl8A+Wr/lsV2QDjqn7iGgPmzimGL2pr7OLXJRUkOOWldW" + 
                 "detUeqohaI9eA=="
-        ) } catch (error: LinkageError) { -1 }
-        if (ret == FaceSDK.SDK_SUCCESS) {
-            ret = try { FaceSDK.init(assets) } catch (error: LinkageError) { -1 }
+        )
+            activationResult == FaceSDK.SDK_SUCCESS && FaceSDK.init(assets) == FaceSDK.SDK_SUCCESS
+        } catch (error: LinkageError) {
+            // SDK constants can also trigger class initialization: keep all SDK access in this block.
+            false
         }
-
-        if (ret != FaceSDK.SDK_SUCCESS) {
-            textWarning.setVisibility(View.VISIBLE)
-            if (ret == FaceSDK.SDK_LICENSE_KEY_ERROR) {
-                textWarning.setText("Invalid license!")
-            } else if (ret == FaceSDK.SDK_LICENSE_APPID_ERROR) {
-                textWarning.setText("Invalid error!")
-            } else if (ret == FaceSDK.SDK_LICENSE_EXPIRED) {
-                textWarning.setText("License expired!")
-            } else if (ret == FaceSDK.SDK_NO_ACTIVATED) {
-                textWarning.setText("No activated!")
-            } else if (ret == FaceSDK.SDK_INIT_ERROR) {
-                textWarning.setText("Init error!")
-            }
+        if (!SdkState.ready) {
+            textWarning.visibility = View.VISIBLE
+            textWarning.text = getString(R.string.sdk_not_ready)
         }
-
-        SdkState.ready = ret == FaceSDK.SDK_SUCCESS
-        if (!SdkState.ready) textWarning.text = getString(R.string.sdk_not_ready)
         findViewById<Button>(R.id.buttonEnroll).isEnabled = SdkState.ready
         findViewById<Button>(R.id.buttonIdentify).isEnabled = SdkState.ready
         dbManager = DBManager(this)

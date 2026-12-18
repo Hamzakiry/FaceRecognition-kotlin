@@ -42,3 +42,8 @@ Aucun envoi sur GitHub ni changement du portfolio public nâ€™est prÃ©vu p
 Transférer l’APK debug sur un téléphone Android compatible ARM (Android 7 ou supérieur), puis l’ouvrir pour une installation de test. Si Android signale une signature incompatible avec une ancienne version, ne pas désinstaller avant d’avoir décidé du sort des profils existants : une désinstallation supprime les données locales. L’activation du SDK doit être valide pour utiliser la comparaison.
 
 En cas d’erreur de stockage, ne pas effacer la base : le message est volontaire et la migration ne doit pas supprimer les profils pour masquer une erreur. Les données biométriques restent privées. Pour commencer les essais, utiliser uniquement son propre visage ou un participant consentant.
+
+## Captures et contrôle du lancement
+Le 18 décembre 2026, le lancement réel sur émulateur Android 16 a révélé que les constantes de FaceSDK déclenchent elles aussi l’initialisation native. Tous les accès au SDK au démarrage sont désormais inclus dans le bloc de gestion de LinkageError. Le message de compatibilité reste visible et les opérations faciales sont désactivées ; les réglages restent accessibles.
+
+Un test Android supplémentaire vérifie l’ouverture de l’accueil et des réglages dans cet état et enregistre leurs captures réelles avec UiAutomation.takeScreenshot. Les cinq tests Android (dont le test de contexte initial) passent. Aucun résultat de reconnaissance n’a été simulé. Le SDK natif embarqué ne se charge pas sur cet émulateur Android 16 ; cela ne valide pas son fonctionnement sur téléphone physique.
